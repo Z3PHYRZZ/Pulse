@@ -30,3 +30,4 @@ dist/
 # local release artifacts
 appimage-out/
 release-artifacts/
+release-artifacts-v2.3.0/
