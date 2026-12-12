@@ -59,6 +59,8 @@ pub mod network;
 pub mod pdh;
 #[cfg(target_os = "windows")]
 pub mod processes;
+#[cfg(target_os = "windows")]
+pub mod thermal;
 
 #[cfg(target_os = "linux")]
 pub mod linux_impl;

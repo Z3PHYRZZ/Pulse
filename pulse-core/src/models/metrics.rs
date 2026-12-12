@@ -53,6 +53,8 @@ pub struct MemoryMetrics {
     pub available_bytes: u64,
     pub total_bytes: u64,
     pub usage_percent: f32,
+    /// RAM (DIMM/SPD) temperature, where a sensor exposes it.
+    pub temperature_c: Option<f32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -70,6 +72,8 @@ pub struct GpuMetrics {
     pub dedicated_system_bytes: Option<u64>,
     pub shared_system_bytes: Option<u64>,
     pub temperature_c: Option<f32>,
+    /// VRAM (memory) temperature, where the vendor API exposes it.
+    pub vram_temperature_c: Option<f32>,
     pub source: String,
 }
 

@@ -1,6 +1,14 @@
 # Changelog
 All notable changes to Pulse are documented here. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] — 2026-12-12
+### Added
+- CPU temperature on Windows from the performance-counter thermal zone class (`Win32_PerfFormattedData_Counters_ThermalZoneInformation`), which works without admin rights, with `MSAcpi_ThermalZoneTemperature` as an elevated fallback and LibreHardwareMonitor's package sensor preferred when that app is running.
+- RAM temperature on Windows from LibreHardwareMonitor's WMI namespace (DIMM/SPD sensors), and on Linux from hwmon SPD sensors (for example spd5118). The Memory page shows a temperature row and warns on high readings.
+- GPU VRAM (memory-junction) temperature on Linux from hwmon (`temp3_input` on amdgpu, `temp2_input` on nvidia), and on Windows when the NVIDIA driver exposes it.
+- `MemoryMetrics.temperature_c` and `GpuMetrics.vram_temperature_c` on the engine, the Tauri bridge, and the frontend types.
+- Background WMI sampling thread (`collectors::thermal`): COM objects stay on their own thread and the aggregator reads a cached snapshot, so sampling never blocks on WMI.
+
 ## [2.2.0] — 2026-11-18
 ### Added
 - Linux support with a portable AppImage build: per-OS collectors behind a platform facade, leaving Windows behavior unchanged.

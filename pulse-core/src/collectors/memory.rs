@@ -26,6 +26,7 @@ impl MemoryCollector {
             available_bytes: status.ullAvailPhys,
             total_bytes: status.ullTotalPhys,
             usage_percent: percent as f32,
+            temperature_c: None,
         })
     }
 }

@@ -23,18 +23,20 @@ function Cpu({sample, history}: {sample: MetricSample; history: History}) {
         {label: 'Temperature', value: temperatureText(cpu.temperature_c), warning: highTemp(cpu.temperature_c)},
       ]} /></div>
     <Details title="Logical cores" rows={cpu.per_core_percent.map((value, index) => ({label: `Core ${String(index + 1).padStart(2, '0')}`, value: pct(value)}))} />
-    <p className="page-note">Temperature requires a supported driver sensor path. Standard Windows performance APIs do not guarantee one.</p></>;
+    <p className="page-note">CPU temperature comes from ACPI thermal zones, or from LibreHardwareMonitor when it is running (preferred, since ACPI often reports a fixed board value). It stays unavailable when neither source exposes a sensor.</p></>;
 }
 
 function Memory({sample, history}: {sample: MetricSample; history: History}) {
   const memory = sample.memory;
   return <><PageHeading title="Memory" description="Physical memory allocation" />
-    <div className="detail-grid"><MetricCard title="Physical memory" value={pct(memory.usage_percent)} detail={`${fmtBytes(memory.total_bytes)} installed`} history={history.memory} accent="teal" />
+    <div className="detail-grid"><MetricCard title="Physical memory" value={pct(memory.usage_percent)} detail={`${fmtBytes(memory.total_bytes)} installed`} history={history.memory} accent="teal" warning={highTemp(memory.temperature_c) ? 'RAM temperature high' : undefined} />
       <Details title="Memory numbers" rows={[
         {label: 'In use', value: fmtBytes(memory.used_bytes)},
         {label: 'Available', value: fmtBytes(memory.available_bytes)},
         {label: 'Total', value: fmtBytes(memory.total_bytes)},
-      ]} /></div></>;
+        {label: 'Temperature', value: temperatureText(memory.temperature_c), warning: highTemp(memory.temperature_c)},
+      ]} /></div>
+    <p className="page-note">RAM temperature needs a DIMM with an SPD thermal sensor. On Linux it is read from hwmon (spd5118); on Windows it is read from LibreHardwareMonitor. Windows has no built-in API for DIMM thermals, so it stays unavailable otherwise.</p></>;
 }
 
 function gpuVram(gpu: GpuMetrics): string {
@@ -66,11 +68,12 @@ function Gpu({sample, history}: {sample: MetricSample; history: History}) {
         {label: 'Type', value: gpu.is_integrated ? 'Integrated' : 'Discrete'},
         {label: 'Dedicated VRAM', value: gpuVram(gpu)},
         {label: 'Shared system memory', value: gpu.shared_system_bytes != null ? fmtBytes(gpu.shared_system_bytes) : 'Unavailable'},
-        {label: 'Temperature', value: temperatureText(gpu.temperature_c), warning: highTemp(gpu.temperature_c)},
+        {label: 'GPU temperature', value: temperatureText(gpu.temperature_c), warning: highTemp(gpu.temperature_c)},
+        {label: 'VRAM temperature', value: temperatureText(gpu.vram_temperature_c), warning: highTemp(gpu.vram_temperature_c)},
         {label: 'Telemetry source', value: gpu.source},
       ]} />
     </div>)}
-    <p className="page-note">DXGI enumerates every adapter, including integrated and ARM64 Adreno GPUs. NVML supplies NVIDIA utilization, VRAM, and temperature; the PDH GPU Engine counter supplies utilization for Intel, AMD, and integrated adapters where present. Values remain unavailable when no API exposes them.</p></>;
+    <p className="page-note">DXGI enumerates every adapter, including integrated and ARM64 Adreno GPUs. NVML supplies NVIDIA utilization, VRAM, GPU and memory-junction temperature; the PDH GPU Engine counter supplies utilization for Intel, AMD, and integrated adapters where present. Values remain unavailable when no API exposes them.</p></>;
 }
 
 function Storage({sample, history}: {sample: MetricSample; history: History}) {

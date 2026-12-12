@@ -51,6 +51,8 @@ export interface MemoryMetrics {
   available_bytes: number;
   total_bytes: number;
   usage_percent: number;
+  /** RAM (DIMM/SPD) temperature, null when no sensor exposes it. */
+  temperature_c: number | null;
 }
 
 export interface GpuMetrics {
@@ -67,6 +69,8 @@ export interface GpuMetrics {
   dedicated_system_bytes: number | null;
   shared_system_bytes: number | null;
   temperature_c: number | null;
+  /** VRAM (memory) temperature, null when the vendor API does not expose it. */
+  vram_temperature_c: number | null;
   source: string;
 }
 

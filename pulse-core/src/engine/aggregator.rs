@@ -17,6 +17,7 @@ pub struct Aggregator {
     disk: DiskCollector,
     network: NetworkCollector,
     processes: ProcessCollector,
+    thermal: Option<crate::collectors::thermal::ThermalReader>,
     warnings: Vec<String>,
 }
 
@@ -39,6 +40,7 @@ impl Aggregator {
             disk,
             network,
             processes: ProcessCollector::new(system.logical_cores),
+            thermal: Some(crate::collectors::thermal::ThermalReader::new()),
             warnings,
         })
     }
@@ -64,6 +66,15 @@ impl Aggregator {
         }
         ensure(system, &mut sample);
         apply_uptime(&mut sample);
+        if let Some(thermal) = &self.thermal {
+            let snapshot = thermal.snapshot();
+            if snapshot.cpu_c.is_some() {
+                sample.cpu.temperature_c = snapshot.cpu_c;
+            }
+            if snapshot.ram_c.is_some() {
+                sample.memory.temperature_c = snapshot.ram_c;
+            }
+        }
         sample.warnings.extend(self.warnings.iter().cloned());
         Ok(sample)
     }

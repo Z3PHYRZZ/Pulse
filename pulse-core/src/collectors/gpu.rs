@@ -205,6 +205,10 @@ impl Nvml {
                 base.vram_total_bytes
             },
             temperature_c,
+            // NVML on Windows exposes no reliable memory-junction sensor: the
+            // documented field-value path returns N/A on consumer drivers, so
+            // no VRAM temperature is reported rather than a guessed one.
+            vram_temperature_c: None,
             source: "NVML".to_string(),
             ..base.clone()
         }

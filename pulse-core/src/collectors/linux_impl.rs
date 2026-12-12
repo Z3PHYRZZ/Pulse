@@ -328,6 +328,7 @@ impl MemoryCollector {
             available_bytes: available,
             total_bytes: total,
             usage_percent: percent as f32,
+            temperature_c: read_ram_temperature(),
         })
     }
 }
@@ -664,6 +665,7 @@ impl Nvml {
             vram_used_bytes: if memory_ok { Some(memory.used) } else { None },
             vram_total_bytes: if memory_ok { Some(memory.total) } else { base.vram_total_bytes },
             temperature_c: temp,
+            vram_temperature_c: read_gpu_vram_temperature(&base.id),
             source: "NVML".to_string(),
             ..base.clone()
         }
@@ -800,6 +802,7 @@ fn enumerate_drm_adapters() -> Result<Vec<GpuMetrics>> {
             shared_system_bytes: None,
             usage_percent: sysfs_gpu_busy(&format!("{}", vendor_id)),
             temperature_c: sysfs_gpu_temperature(&format!("{}", vendor_id)),
+            vram_temperature_c: sysfs_gpu_vram_temperature(),
             source: "DRM sysfs".to_string(),
         });
     }
@@ -867,11 +870,54 @@ fn sysfs_gpu_temperature(key: &str) -> Option<f32> {
     None
 }
 
+
+/// RAM temperature from hwmon SPD sensors (spd5118 and friends). DDR5 modules
+/// with a thermal sensor expose  in millidegrees.
+fn read_ram_temperature() -> Option<f32> {
+    let entries = fs::read_dir("/sys/class/hwmon").ok()?;
+    let mut best: Option<f32> = None;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = read_trimmed(path.join("name")).unwrap_or_default();
+        if !(name.contains("spd") || name.contains("dimm")) { continue; }
+        if let Some(value) = parse_u64(path.join("temp1_input")) {
+            let celsius = value as f32 / 1000.0;
+            if (0.0..=125.0).contains(&celsius) {
+                best = Some(best.map_or(celsius, |b: f32| b.max(celsius)));
+            }
+        }
+    }
+    best
+}
+
+/// GDDR/HBM memory-junction temperature for amdgpu (hwmon temp3_input)
+/// or nvidia (hwmon temp2_input) when the driver exposes it.
+fn sysfs_gpu_vram_temperature() -> Option<f32> {
+    let entries = fs::read_dir("/sys/class/hwmon").ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = read_trimmed(path.join("name")).unwrap_or_default();
+        let counter = if name.contains("amdgpu") {
+            "temp3_input"
+        } else if name.contains("nvidia") {
+            "temp2_input"
+        } else {
+            continue;
+        };
+        if let Some(value) = parse_u64(path.join(counter)) {
+            let celsius = value as f32 / 1000.0;
+            if (0.0..=150.0).contains(&celsius) {
+                return Some(celsius);
+            }
+        }
+    }
+    None
+}
+
 fn cstr(bytes: &[u8]) -> String {
     let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
     String::from_utf8_lossy(&bytes[..end]).to_string()
 }
-
 // ---------------------------------------------------------------------------
 // tests — hardware-independent
 // ---------------------------------------------------------------------------

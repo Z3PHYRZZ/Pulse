@@ -21,7 +21,7 @@ Pulse is a lightweight native system monitor for Windows and Linux, built with T
 - **Windows integration** — Tauri tray menu with Show, Hide, and Exit, explicit hide-to-tray, and `HKCU\...\Run` startup setting.
 - **Configuration** — TOML refresh interval, history length, process row limit, theme, and startup preferences.
 
-Temperature is reported only when a vendor API exposes it. Standard Windows performance APIs do not guarantee CPU temperature, and DXGI does not expose utilization or temperature. Pulse shows `n/a` and a collector note instead of inventing a value.
+Temperatures are reported only when a hardware sensor exposes them. On Windows, CPU temperature comes from the performance-counter thermal zone class (works without admin) or from LibreHardwareMonitor when it is running. RAM temperature needs a DIMM with an SPD sensor and LibreHardwareMonitor on Windows (hwmon on Linux); GPU VRAM temperature is available through NVML or hwmon where the driver exposes the memory-junction sensor. Standard Windows performance APIs do not guarantee CPU temperature, and DXGI does not expose utilization or temperature. Pulse shows `n/a` and a collector note instead of inventing a value.
 
 ## GPU and CPU detection
 
@@ -40,7 +40,9 @@ Telemetry is layered per adapter. DXGI always supplies identity and memory; the 
 | Source | Provides | Applies to |
 |---|---|---|
 | DXGI | Name, vendor, VRAM, shared system memory, integrated flag | All adapters, including Adreno |
-| NVML (all devices) | Utilization, dedicated VRAM, temperature | NVIDIA adapters |
+| NVML (all devices) | Utilization, dedicated VRAM, GPU and memory temperature | NVIDIA adapters |
+| ACPI/perf thermal zones | CPU temperature (no admin needed) | All CPUs |
+| LibreHardwareMonitor WMI | CPU package and DIMM temperatures, when that app runs | Optional |
 | PDH `GPU Engine` | Utilization | Intel, AMD, and integrated adapters |
 
 NVML is loaded by absolute path from `%SystemRoot%\System32\nvml.dll`, so a DLL planted in the application directory cannot be picked up through the search order. NVIDIA devices are bound to their DXGI adapters by ordinal; no shared identifier exists between NVML and DXGI. PDH GPU Engine instance attribution to a specific adapter is best-effort on multi-adapter systems.
@@ -63,6 +65,8 @@ On Linux the collectors read procfs and sysfs directly. No helper daemon or priv
 | GPU identity and VRAM | `/sys/class/drm/card*/device` (PCI vendor/device IDs, `mem_info_vram_*`) |
 | GPU utilization | `gpu_busy_percent` in DRM sysfs, or NVML for NVIDIA |
 | GPU temperature | `/sys/class/hwmon/hwmon*/temp*_input` matched by sensor name, or NVML |
+| GPU VRAM temperature | hwmon `temp3_input` (amdgpu memory junction) or `temp2_input` (nvidia), or NVML |
+| RAM temperature | hwmon sensor named `spd*`/`dimm*` (DDR5 SPD sensor) |
 | Architecture | Native target architecture with Snapdragon/aarch64 recognition |
 | Startup | XDG `~/.config/autostart` desktop entry |
 

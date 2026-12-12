@@ -1,6 +1,6 @@
 {
   "name": "pulse-frontend",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
   "dependencies": {
     "@astryxdesign/core": "0.7.16",
     "@astryxdesign/theme-neutral": "0.7.16",
-    "@heroicons/react": "2.2.0",
+    "@heroicons/react": "2.3.0",
     "@stylexjs/stylex": "0.19.0",
     "@tauri-apps/api": "2.12.4",
     "react": "19.2.0",
