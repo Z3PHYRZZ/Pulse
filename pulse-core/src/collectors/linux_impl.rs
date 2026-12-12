@@ -665,7 +665,7 @@ impl Nvml {
             vram_used_bytes: if memory_ok { Some(memory.used) } else { None },
             vram_total_bytes: if memory_ok { Some(memory.total) } else { base.vram_total_bytes },
             temperature_c: temp,
-            vram_temperature_c: read_gpu_vram_temperature(&base.id),
+            vram_temperature_c: sysfs_gpu_vram_temperature(),
             source: "NVML".to_string(),
             ..base.clone()
         }
